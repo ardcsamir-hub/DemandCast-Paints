@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Demand Forecast & Inventory Risk</title>
+  <style>
+    :root{
+      --bg:#f4f7fb;
+      --panel:#ffffff;
+      --text:#14213d;
+      --muted:#6b7280;
+      --border:#e5e7eb;
+      --nav:#0f2747;
+      --primary:#315efb;
+      --primary-soft:#eaf0ff;
+      --green:#22a06b;
+      --green-soft:#e7f6ef;
+      --yellow:#f4b740;
+      --orange:#f28b30;
+      --red:#e5484d;
+      --red-soft:#fdebec;
+      --shadow:0 8px 24px rgba(15,39,71,.07);
+      --radius:16px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,Segoe UI,Arial,sans-serif;
+      background:var(--bg);
+      color:var(--text)
+    }
+
+    .app{
+      display:grid;
+      grid-template-columns:240px 1fr;
+      min-height:100vh
+    }
+
+    aside{
+      background:linear-gradient(180deg,var(--nav),#0b1d35);
+      color:#fff;
+      padding:24px 18px;
+      display:flex;
+      flex-direction:column;
+      gap:28px;
+      position:sticky;
+      top:0;
+      height:100vh
+    }
+
+    .brand{display:flex;gap:12px;align-items:center;padding:4px 8px}
+    .logo{
+      width:40px;height:40px;border-radius:12px;background:#fff;color:var(--primary);
+      display:grid;place-items:center;font-weight:800
+    }
+    .brand h1{font-size:18px;margin:0}
+    .brand p{font-size:12px;margin:4px 0 0;color:#c9d5e6;line-height:1.4}
+
+    nav{display:grid;gap:8px}
+    nav a{
+      color:#dce6f4;text-decoration:none;padding:12px 14px;border-radius:10px;
+      display:flex;gap:10px;align-items:center;font-size:14px
+    }
+    nav a.active{background:linear-gradient(90deg,#315efb,#496fef);color:#fff}
+    nav a:hover{background:rgba(255,255,255,.08)}
+
+    .profile{margin-top:auto;padding:14px 10px;border-top:1px solid rgba(255,255,255,.12)}
+    .profile strong{display:block;font-size:13px}
+    .profile span{font-size:11px;color:#bdc9d8}
+
+    main{padding:26px;min-width:0}
+
+    .topbar{
+      display:flex;
+      justify-content:space-between;
+      gap:20px;
+      align-items:flex-start;
+      margin-bottom:18px
+    }
+
+    .title h2{font-size:28px;margin:0 0 6px}
+    .title p{margin:0;color:var(--muted)}
+
+    .header-info{
+      display:grid;
+      grid-template-columns:repeat(3,minmax(170px,1fr));
+      gap:10px
+    }
+
+    .filter-box{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px 12px;
+      box-shadow:var(--shadow)
+    }
+    .filter-box label{display:block;font-size:10px;color:var(--muted);margin-bottom:5px}
+    .filter-box strong{font-size:12px}
+
+    .controls{
+      display:grid;
+      grid-template-columns:repeat(3,minmax(180px,1fr));
+      gap:12px;
+      margin-bottom:16px
+    }
+
+    .control{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px 12px;
+      box-shadow:var(--shadow)
+    }
+
+    .control label{display:block;font-size:10px;color:var(--muted);margin-bottom:6px}
+
+    select{
+      width:100%;
+      border:none;
+      background:transparent;
+      color:var(--text);
+      font-weight:600;
+      outline:none
+    }
+
+    .kpis{
+      display:grid;
+      grid-template-columns:repeat(6,1fr);
+      gap:12px;
+      margin-bottom:16px
+    }
+
+    .card{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow)
+    }
+
+    .kpi{
+      padding:16px;
+      display:grid;
+      grid-template-columns:46px 1fr;
+      gap:12px;
+      align-items:center;
+      min-width:0
+    }
+
+    .icon{
+      width:46px;height:46px;border-radius:50%;
+      display:grid;place-items:center;font-size:19px;font-weight:700
+    }
+
+    .icon.blue{background:var(--primary-soft);color:var(--primary)}
+    .icon.green{background:var(--green-soft);color:var(--green)}
+    .icon.yellow{background:#fff5df;color:#e89b00}
+    .icon.red{background:var(--red-soft);color:var(--red)}
+    .icon.orange{background:#fff0e2;color:var(--orange)}
+
+    .kpi small{color:var(--muted);font-size:10px}
+    .kpi strong{
+      display:block;
+      font-size:24px;
+      margin:5px 0 3px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis
+    }
+
+    .status{font-size:10px;font-weight:700}
+    .status.good{color:var(--green)}
+    .status.warn{color:#b27b00}
+    .status.bad{color:var(--red)}
+
+    .grid-2{
+      display:grid;
+      grid-template-columns:1.55fr 1fr;
+      gap:16px;
+      margin-bottom:16px
+    }
+
+    .panel{padding:18px}
+    .panel h3{margin:0 0 14px;font-size:15px}
+    .panel-subtitle{font-size:11px;color:var(--muted);margin-top:-8px;margin-bottom:12px}
+
+    .chart-wrap{height:290px}
+
+    .legend{display:flex;gap:16px;font-size:11px;color:var(--muted);margin-bottom:8px}
+    .legend span::before{
+      content:"";display:inline-block;width:18px;height:3px;margin-right:6px;
+      vertical-align:middle;background:currentColor
+    }
+    .legend .real{color:var(--primary)}
+    .legend .forecast{color:#6c8df8}
+
+    .donut-layout{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+      align-items:center
+    }
+
+    .donut{
+      width:190px;height:190px;border-radius:50%;
+      background:conic-gradient(var(--red) 0 12%,var(--orange) 12% 30%,var(--yellow) 30% 58%,#4fba7f 58% 100%);
+      position:relative;margin:auto
+    }
+
+    .donut::after{
+      content:"";position:absolute;inset:38px;background:#fff;border-radius:50%
+    }
+
+    .donut-center{
+      position:absolute;inset:0;display:grid;place-items:center;
+      z-index:2;text-align:center
+    }
+
+    .donut-center strong{font-size:27px}
+    .donut-center span{font-size:11px;color:var(--muted)}
+
+    .risk-list{display:grid;gap:12px;font-size:12px}
+    .risk-row{
+      display:grid;
+      grid-template-columns:10px 1fr auto;
+      gap:8px;align-items:center
+    }
+
+    .dot{width:10px;height:10px;border-radius:50%}
+
+    .model-grid{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:12px
+    }
+
+    .metric{
+      padding:14px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      background:#fafbfe
+    }
+
+    .metric small{display:block;color:var(--muted);font-size:10px}
+    .metric strong{display:block;font-size:20px;margin-top:6px}
+
+    .table-panel{overflow:auto;margin-bottom:16px}
+    table{width:100%;border-collapse:collapse;font-size:12px;min-width:980px}
+    th{
+      background:#f7f9fc;color:#556070;text-align:left;padding:10px;
+      border-bottom:1px solid var(--border);position:sticky;top:0
+    }
+    td{padding:10px;border-bottom:1px solid #eef1f5}
+    tbody tr:hover{background:#fafbfe}
+
+    .badge{
+      padding:4px 8px;border-radius:999px;font-size:10px;
+      font-weight:700;display:inline-block
+    }
+
+    .badge.critical{background:var(--red-soft);color:var(--red)}
+    .badge.high{background:#fff0e2;color:var(--orange)}
+    .badge.medium{background:#fff7dc;color:#b27b00}
+    .badge.low{background:var(--green-soft);color:var(--green)}
+
+    .bottom{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:16px
+    }
+
+    .bar-list{display:grid;gap:13px}
+    .bar-row{
+      display:grid;
+      grid-template-columns:180px 1fr 60px;
+      gap:10px;align-items:center;font-size:12px
+    }
+
+    .bar-track{
+      height:10px;background:#edf1f7;border-radius:999px;overflow:hidden
+    }
+
+    .bar-fill{
+      height:100%;background:linear-gradient(90deg,#315efb,#6f8cff);
+      border-radius:999px
+    }
+
+    .insights{display:grid;gap:10px}
+    .insight{
+      display:grid;
+      grid-template-columns:36px 1fr;
+      gap:10px;padding:12px;
+      border:1px solid var(--border);
+      border-radius:12px
+    }
+
+    .insight-icon{
+      width:36px;height:36px;border-radius:50%;
+      display:grid;place-items:center;
+      background:var(--primary-soft);
+      color:var(--primary);
+      font-weight:700
+    }
+
+    .insight strong{font-size:12px}
+    .insight p{font-size:11px;color:var(--muted);margin:4px 0 0}
+
+    .empty{
+      text-align:center;
+      color:var(--muted);
+      padding:24px
+    }
+
+    @media(max-width:1400px){
+      .kpis{grid-template-columns:repeat(3,1fr)}
+    }
+
+    @media(max-width:1100px){
+      .app{grid-template-columns:86px 1fr}
+      .brand div,.profile,nav a span{display:none}
+      .brand{justify-content:center}
+      nav a{justify-content:center}
+      .grid-2,.bottom{grid-template-columns:1fr}
+      .header-info{grid-template-columns:1fr}
+      .controls{grid-template-columns:1fr}
+    }
+
+    @media(max-width:760px){
+      .app{grid-template-columns:1fr}
+      aside{display:none}
+      main{padding:16px}
+      .topbar{display:block}
+      .header-info{margin-top:14px}
+      .kpis{grid-template-columns:1fr}
+      .title h2{font-size:22px}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <aside>
+      <div class="brand">
+        <div class="logo">DF</div>
+        <div>
+          <h1>DFIR</h1>
+          <p>Demand Forecast &<br>Inventory Risk</p>
+        </div>
+      </div>
+
+      <nav>
+        <a class="active" href="#"><span>▣</span><span>Dashboard</span></a>
+        <a href="#forecast"><span>↗</span><span>Forecast</span></a>
+        <a href="#risk"><span>⚠</span><span>Inventory Risk</span></a>
+        <a href="#products"><span>□</span><span>Productos</span></a>
+        <a href="#insights"><span>◉</span><span>Insights</span></a>
+      </nav>
+
+      <div class="profile">
+        <strong>DemandCast Paints</strong>
+        <span>Prototype Analytics App</span>
+      </div>
+    </aside>
+
+    <main>
+      <section class="topbar">
+        <div class="title">
+          <h2>Demand Forecast & Inventory Risk</h2>
+          <p>Pronóstico semanal, precisión del modelo y alertas de cobertura</p>
+        </div>
+
+        <div class="header-info">
+          <div class="filter-box">
+            <label>Rango de fechas</label>
+            <strong id="dateRange">-</strong>
+          </div>
+          <div class="filter-box">
+            <label>Modelo</label>
+            <strong>HistGradientBoostingRegressor</strong>
+          </div>
+          <div class="filter-box">
+            <label>Última actualización</label>
+            <strong id="lastUpdate">-</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls">
+        <div class="control">
+          <label>Región</label>
+          <select id="regionFilter">
+            <option value="">Todas</option>
+          </select>
+        </div>
+
+        <div class="control">
+          <label>Canal</label>
+          <select id="channelFilter">
+            <option value="">Todos</option>
+          </select>
+        </div>
+
+        <div class="control">
+          <label>Familia de producto</label>
+          <select id="familyFilter">
+            <option value="">Todas</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="kpis">
+        <article class="card kpi">
+          <div class="icon blue">▥</div>
+          <div>
+            <small>Demanda real</small>
+            <strong id="kpiDemand">-</strong>
+            <span class="status good">Volumen observado</span>
+          </div>
+        </article>
+
+        <article class="card kpi">
+          <div class="icon blue">↗</div>
+          <div>
+            <small>Demanda pronosticada</small>
+            <strong id="kpiForecast">-</strong>
+            <span class="status good">Horizonte de prueba</span>
+          </div>
+        </article>
+
+        <article class="card kpi">
+          <div class="icon green">%</div>
+          <div>
+            <small>Forecast Accuracy</small>
+            <strong id="kpiAccuracy">-</strong>
+            <span id="accuracyStatus" class="status good">-</span>
+          </div>
+        </article>
+
+        <article class="card kpi">
+          <div class="icon yellow">±</div>
+          <div>
+            <small>Bias</small>
+            <strong id="kpiBias">-</strong>
+            <span id="biasStatus" class="status warn">-</span>
+          </div>
+        </article>
+
+        <article class="card kpi">
+          <div class="icon red">!</div>
+          <div>
+            <small>Riesgos críticos</small>
+            <strong id="kpiCritical">-</strong>
+            <span class="status bad">Requieren atención</span>
+          </div>
+        </article>
+
+        <article class="card kpi">
+          <div class="icon orange">▣</div>
+          <div>
+            <small>Déficit potencial</small>
+            <strong id="kpiShortage">-</strong>
+            <span class="status warn">Unidades proyectadas</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="grid-2" id="forecast">
+        <article class="card panel">
+          <h3>Demanda real vs pronóstico</h3>
+          <p class="panel-subtitle">Resultados agregados por semana para el periodo de prueba</p>
+          <div class="legend">
+            <span class="real">Demanda real</span>
+            <span class="forecast">Pronóstico</span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="lineChart" width="100%" height="100%" viewBox="0 0 760 260" preserveAspectRatio="none"></svg>
+          </div>
+        </article>
+
+        <article class="card panel">
+          <h3>Desempeño del modelo</h3>
+          <p class="panel-subtitle">Métricas calculadas sobre la serie semanal agregada</p>
+
+          <div class="model-grid">
+            <div class="metric">
+              <small>WAPE</small>
+              <strong id="metricWape">-</strong>
+            </div>
+            <div class="metric">
+              <small>MAE semanal</small>
+              <strong id="metricMae">-</strong>
+            </div>
+            <div class="metric">
+              <small>RMSE semanal</small>
+              <strong id="metricRmse">-</strong>
+            </div>
+            <div class="metric">
+              <small>R² semanal</small>
+              <strong id="metricR2">-</strong>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="grid-2" id="risk">
+        <article class="card panel">
+          <h3>Distribución de riesgo de inventario</h3>
+          <p class="panel-subtitle">Clasificación según cobertura y stock proyectado</p>
+
+          <div class="donut-layout">
+            <div class="donut">
+              <div class="donut-center">
+                <div>
+                  <strong id="riskTotal">-</strong><br>
+                  <span>registros</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="risk-list">
+              <div class="risk-row">
+                <span class="dot" style="background:var(--red)"></span>
+                <span>Crítico</span>
+                <strong id="riskCritical">-</strong>
+              </div>
+              <div class="risk-row">
+                <span class="dot" style="background:var(--orange)"></span>
+                <span>Alto</span>
+                <strong id="riskHigh">-</strong>
+              </div>
+              <div class="risk-row">
+                <span class="dot" style="background:var(--yellow)"></span>
+                <span>Medio</span>
+                <strong id="riskMedium">-</strong>
+              </div>
+              <div class="risk-row">
+                <span class="dot" style="background:#4fba7f"></span>
+                <span>Bajo</span>
+                <strong id="riskLow">-</strong>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card panel">
+          <h3>Déficit potencial por familia</h3>
+          <p class="panel-subtitle">Unidades no cubiertas en el último corte</p>
+          <div class="bar-list" id="familyBars"></div>
+        </article>
+      </section>
+
+      <section class="card panel table-panel" id="products">
+        <h3>Top productos con mayor riesgo</h3>
+        <p class="panel-subtitle">Detalle filtrable por región, canal y familia</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Familia</th>
+              <th>Región</th>
+              <th>Canal</th>
+              <th>Stock</th>
+              <th>Inbound</th>
+              <th>Forecast</th>
+              <th>Cobertura</th>
+              <th>Déficit</th>
+              <th>Compra sugerida</th>
+              <th>Riesgo</th>
+            </tr>
+          </thead>
+          <tbody id="riskTable"></tbody>
+        </table>
+      </section>
+
+      <section class="bottom" id="insights">
+        <article class="card panel">
+          <h3>Insights automáticos</h3>
+          <p class="panel-subtitle">Conclusiones generadas a partir de los resultados disponibles</p>
+          <div class="insights" id="insightsList"></div>
+        </article>
+
+        <article class="card panel">
+          <h3>Supuestos y alcance</h3>
+          <div class="insights">
+            <div class="insight">
+              <div class="insight-icon">1</div>
+              <div>
+                <strong>Datos sintéticos</strong>
+                <p>Los resultados son demostrativos y no representan información interna de QROMA.</p>
+              </div>
+            </div>
+
+            <div class="insight">
+              <div class="insight-icon">2</div>
+              <div>
+                <strong>Métricas agregadas</strong>
+                <p>MAE, RMSE y R² se calculan sobre la serie semanal consolidada disponible en el dashboard.</p>
+              </div>
+            </div>
+
+            <div class="insight">
+              <div class="insight-icon">3</div>
+              <div>
+                <strong>Reglas de riesgo</strong>
+                <p>Las alertas deben validarse con lead time, nivel de servicio y stock de seguridad reales.</p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="data/dashboard_data.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const data = window.dashboardData;
+
+      if (!data) {
+        console.error("No se encontró window.dashboardData.");
+        return;
+      }
+
+      const state = {
+        region: "",
+        channel: "",
+        family: ""
+      };
+
+      const formatNumber = (value, decimals = 0) => {
+        const number = Number(value);
+
+        if (!Number.isFinite(number)) {
+          return "-";
+        }
+
+        return number.toLocaleString("es-PE", {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      };
+
+      const formatPct = value => {
+        const number = Number(value);
+        return Number.isFinite(number)
+          ? `${(number * 100).toFixed(1)}%`
+          : "-";
+      };
+
+      const normalizeArray = values =>
+        Array.isArray(values)
+          ? values.map(value => Number(value) || 0)
+          : [];
+
+      const actual = normalizeArray(data.actual);
+      const forecast = normalizeArray(data.forecast);
+      const dates = Array.isArray(data.dates) ? data.dates : [];
+
+      const sum = values =>
+        values.reduce((accumulator, value) => accumulator + value, 0);
+
+      const mean = values =>
+        values.length ? sum(values) / values.length : 0;
+
+      const totalActual = sum(actual);
+      const totalForecast = sum(forecast);
+
+      const absoluteErrors = actual.map(
+        (value, index) => Math.abs(value - (forecast[index] || 0))
+      );
+
+      const squaredErrors = actual.map(
+        (value, index) => Math.pow(value - (forecast[index] || 0), 2)
+      );
+
+      const wape = totalActual
+        ? sum(absoluteErrors) / totalActual
+        : 0;
+
+      const accuracy = Math.max(0, 1 - wape);
+
+      const bias = totalActual
+        ? (totalForecast - totalActual) / totalActual
+        : 0;
+
+      const mae = mean(absoluteErrors);
+      const rmse = Math.sqrt(mean(squaredErrors));
+
+      const actualMean = mean(actual);
+      const totalSquares = actual.reduce(
+        (accumulator, value) =>
+          accumulator + Math.pow(value - actualMean, 2),
+        0
+      );
+
+      const residualSquares = squaredErrors.reduce(
+        (accumulator, value) => accumulator + value,
+        0
+      );
+
+      const r2 = totalSquares
+        ? 1 - residualSquares / totalSquares
+        : 0;
+
+      function filteredRisks() {
+        const risks = Array.isArray(data.risks) ? data.risks : [];
+
+        return risks.filter(row =>
+          (!state.region || row.r === state.region) &&
+          (!state.channel || row.c === state.channel) &&
+          (!state.family || row.f === state.family)
+        );
+      }
+
+      function populateFilter(id, values) {
+        const select = document.getElementById(id);
+
+        [...new Set(values)]
+          .filter(Boolean)
+          .sort((a, b) => a.localeCompare(b, "es"))
+          .forEach(value => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = value;
+            select.appendChild(option);
+          });
+      }
+
+      const risks = Array.isArray(data.risks) ? data.risks : [];
+
+      populateFilter("regionFilter", risks.map(row => row.r));
+      populateFilter("channelFilter", risks.map(row => row.c));
+      populateFilter("familyFilter", risks.map(row => row.f));
+
+      document.getElementById("regionFilter").addEventListener("change", event => {
+        state.region = event.target.value;
+        renderFilteredViews();
+      });
+
+      document.getElementById("channelFilter").addEventListener("change", event => {
+        state.channel = event.target.value;
+        renderFilteredViews();
+      });
+
+      document.getElementById("familyFilter").addEventListener("change", event => {
+        state.family = event.target.value;
+        renderFilteredViews();
+      });
+
+      function setText(id, value) {
+        const element = document.getElementById(id);
+        if (element) {
+          element.textContent = value;
+        }
+      }
+
+      function renderHeader() {
+        setText(
+          "dateRange",
+          dates.length ? `${dates[0]} - ${dates[dates.length - 1]}` : "-"
+        );
+
+        setText(
+          "lastUpdate",
+          dates.length ? dates[dates.length - 1] : "-"
+        );
+      }
+
+      function renderKpis() {
+        setText("kpiDemand", data.kpis?.demand || formatNumber(totalActual));
+        setText("kpiForecast", data.kpis?.forecast || formatNumber(totalForecast));
+        setText("kpiAccuracy", formatPct(accuracy));
+        setText("kpiBias", formatPct(bias));
+        setText("kpiCritical", formatNumber(data.kpis?.critical || 0));
+
+        const shortage = filteredRisks().reduce(
+          (accumulator, row) => accumulator + (Number(row.d) || 0),
+          0
+        );
+
+        setText("kpiShortage", formatNumber(shortage, 0));
+
+        const accuracyStatus = document.getElementById("accuracyStatus");
+        accuracyStatus.textContent =
+          accuracy >= .90 ? "Desempeño alto" :
+          accuracy >= .80 ? "Desempeño aceptable" :
+          "Requiere revisión";
+
+        accuracyStatus.className =
+          `status ${
+            accuracy >= .90 ? "good" :
+            accuracy >= .80 ? "warn" :
+            "bad"
+          }`;
+
+        const biasStatus = document.getElementById("biasStatus");
+        biasStatus.textContent =
+          Math.abs(bias) <= .05
+            ? "Pronóstico balanceado"
+            : bias > 0
+              ? "Tendencia a sobreestimar"
+              : "Tendencia a subestimar";
+
+        biasStatus.className =
+          `status ${Math.abs(bias) <= .05 ? "good" : "warn"}`;
+      }
+
+      function renderMetrics() {
+        setText("metricWape", formatPct(wape));
+        setText("metricMae", formatNumber(mae, 0));
+        setText("metricRmse", formatNumber(rmse, 0));
+        setText("metricR2", r2.toFixed(3));
+      }
+
+      function drawLineChart() {
+        const svg = document.getElementById("lineChart");
+
+        const count = Math.min(
+          dates.length,
+          actual.length,
+          forecast.length
+        );
+
+        if (!count) {
+          svg.innerHTML = `
+            <text x="50%" y="50%" text-anchor="middle"
+              fill="#6b7280" font-size="14">
+              No hay datos disponibles
+            </text>
+          `;
+          return;
+        }
+
+        const width = 760;
+        const height = 260;
+        const padding = { left: 72, right: 20, top: 18, bottom: 34 };
+
+        const values = [...actual, ...forecast];
+        const rawMax = Math.max(...values);
+        const rawMin = Math.min(...values);
+        const range = Math.max(rawMax - rawMin, 1);
+        const min = Math.max(0, rawMin - range * .15);
+        const max = rawMax + range * .15;
+
+        const chartWidth = width - padding.left - padding.right;
+        const chartHeight = height - padding.top - padding.bottom;
+
+        const x = index =>
+          count === 1
+            ? padding.left + chartWidth / 2
+            : padding.left + index * chartWidth / (count - 1);
+
+        const y = value =>
+          padding.top +
+          (max - value) * chartHeight / (max - min);
+
+        const path = values =>
+          values
+            .slice(0, count)
+            .map(
+              (value, index) =>
+                `${index === 0 ? "M" : "L"} ${x(index)} ${y(value)}`
+            )
+            .join(" ");
+
+        let content = "";
+
+        for (let grid = 0; grid <= 4; grid++) {
+          const value = min + (max - min) * grid / 4;
+          const yPosition = y(value);
+
+          content += `
+            <line x1="${padding.left}" y1="${yPosition}"
+              x2="${width - padding.right}" y2="${yPosition}"
+              stroke="#e7ebf2" stroke-width="1" />
+            <text x="${padding.left - 10}" y="${yPosition + 4}"
+              text-anchor="end" font-size="10" fill="#7b8493">
+              ${formatNumber(value)}
+            </text>
+          `;
+        }
+
+        dates.slice(0, count).forEach((date, index) => {
+          const interval = Math.max(1, Math.ceil(count / 6));
+
+          if (
+            index === 0 ||
+            index === count - 1 ||
+            index % interval === 0
+          ) {
+            content += `
+              <text x="${x(index)}" y="${height - 7}"
+                text-anchor="middle" font-size="10" fill="#7b8493">
+                ${date}
+              </text>
+            `;
+          }
+        });
+
+        content += `
+          <path d="${path(actual)}"
+            fill="none" stroke="#315efb" stroke-width="3"
+            stroke-linecap="round" stroke-linejoin="round" />
+          <path d="${path(forecast)}"
+            fill="none" stroke="#6c8df8" stroke-width="3"
+            stroke-dasharray="7 6"
+            stroke-linecap="round" stroke-linejoin="round" />
+        `;
+
+        actual.slice(0, count).forEach((value, index) => {
+          content += `
+            <circle cx="${x(index)}" cy="${y(value)}"
+              r="3" fill="#315efb" />
+          `;
+        });
+
+        svg.innerHTML = content;
+      }
+
+      function getBadgeClass(level) {
+        const normalized = String(level || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+
+        return {
+          critico: "critical",
+          alto: "high",
+          medio: "medium",
+          bajo: "low"
+        }[normalized] || "low";
+      }
+
+      function renderRiskTable() {
+        const tbody = document.getElementById("riskTable");
+        const rows = filteredRisks();
+
+        if (!rows.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="11" class="empty">
+                No hay registros para los filtros seleccionados
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = rows.map(row => {
+          const suggestedPurchase = Math.ceil(
+            Math.max(0, Number(row.d) || 0)
+          );
+
+          return `
+            <tr>
+              <td><strong>${row.p ?? "-"}</strong></td>
+              <td>${row.f ?? "-"}</td>
+              <td>${row.r ?? "-"}</td>
+              <td>${row.c ?? "-"}</td>
+              <td>${formatNumber(row.s)}</td>
+              <td>${formatNumber(row.i)}</td>
+              <td>${formatNumber(row.fc, 2)}</td>
+              <td>${formatNumber(row.cov, 2)}</td>
+              <td>${formatNumber(row.d, 2)}</td>
+              <td><strong>${formatNumber(suggestedPurchase)}</strong></td>
+              <td>
+                <span class="badge ${getBadgeClass(row.level)}">
+                  ${row.level ?? "-"}
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      function renderRiskDistribution() {
+        const distribution = data.riskDistribution || {};
+
+        const values = [
+          Number(distribution.critical) || 0,
+          Number(distribution.high) || 0,
+          Number(distribution.medium) || 0,
+          Number(distribution.low) || 0
+        ];
+
+        const total = sum(values);
+
+        setText("riskTotal", formatNumber(total));
+        setText("riskCritical", formatNumber(values[0]));
+        setText("riskHigh", formatNumber(values[1]));
+        setText("riskMedium", formatNumber(values[2]));
+        setText("riskLow", formatNumber(values[3]));
+
+        if (!total) {
+          return;
+        }
+
+        const criticalEnd = values[0] / total * 100;
+        const highEnd = criticalEnd + values[1] / total * 100;
+        const mediumEnd = highEnd + values[2] / total * 100;
+
+        document.querySelector(".donut").style.background = `
+          conic-gradient(
+            var(--red) 0 ${criticalEnd}%,
+            var(--orange) ${criticalEnd}% ${highEnd}%,
+            var(--yellow) ${highEnd}% ${mediumEnd}%,
+            #4fba7f ${mediumEnd}% 100%
+          )
+        `;
+      }
+
+      function renderFamilyBars() {
+        const container = document.getElementById("familyBars");
+        const rows = filteredRisks();
+
+        const familyMap = {};
+
+        rows.forEach(row => {
+          const family = row.f || "Sin familia";
+          familyMap[family] =
+            (familyMap[family] || 0) + (Number(row.d) || 0);
+        });
+
+        const families = Object.entries(familyMap)
+          .map(([name, value]) => ({ name, value }))
+          .sort((a, b) => b.value - a.value);
+
+        if (!families.length) {
+          container.innerHTML = `
+            <div class="empty">
+              No hay déficit para los filtros seleccionados
+            </div>
+          `;
+          return;
+        }
+
+        const maxValue = Math.max(
+          ...families.map(item => item.value),
+          1
+        );
+
+        container.innerHTML = families.map(item => `
+          <div class="bar-row">
+            <span>${item.name}</span>
+            <div class="bar-track">
+              <div class="bar-fill"
+                style="width:${item.value / maxValue * 100}%">
+              </div>
+            </div>
+            <strong>${formatNumber(item.value, 0)}</strong>
+          </div>
+        `).join("");
+      }
+
+      function renderInsights() {
+        const container = document.getElementById("insightsList");
+        const rows = filteredRisks();
+
+        if (!rows.length) {
+          container.innerHTML = `
+            <div class="empty">
+              No hay insights para los filtros seleccionados
+            </div>
+          `;
+          return;
+        }
+
+        const familyTotals = {};
+        const regionTotals = {};
+
+        rows.forEach(row => {
+          familyTotals[row.f] =
+            (familyTotals[row.f] || 0) + (Number(row.d) || 0);
+
+          regionTotals[row.r] =
+            (regionTotals[row.r] || 0) + (Number(row.d) || 0);
+        });
+
+        const topFamily = Object.entries(familyTotals)
+          .sort((a, b) => b[1] - a[1])[0];
+
+        const topRegion = Object.entries(regionTotals)
+          .sort((a, b) => b[1] - a[1])[0];
+
+        const lowestCoverage = [...rows].sort(
+          (a, b) => Number(a.cov) - Number(b.cov)
+        )[0];
+
+        const criticalRows = rows.filter(
+          row => String(row.level).toLowerCase().includes("cr")
+        );
+
+        const insights = [
+          {
+            title:"Familia con mayor déficit",
+            text:`${topFamily[0]} concentra ${formatNumber(topFamily[1],0)} unidades de déficit potencial.`
+          },
+          {
+            title:"Región prioritaria",
+            text:`${topRegion[0]} presenta el mayor déficit acumulado dentro de la selección actual.`
+          },
+          {
+            title:"Menor cobertura",
+            text:`${lowestCoverage.p} registra ${formatNumber(lowestCoverage.cov,2)} semanas de cobertura.`
+          },
+          {
+            title:"Acción recomendada",
+            text:`Revisar reposición para ${criticalRows.length} registros críticos antes del siguiente ciclo de planificación.`
+          }
+        ];
+
+        container.innerHTML = insights.map((item, index) => `
+          <div class="insight">
+            <div class="insight-icon">${index + 1}</div>
+            <div>
+              <strong>${item.title}</strong>
+              <p>${item.text}</p>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderFilteredViews() {
+        renderKpis();
+        renderRiskTable();
+        renderFamilyBars();
+        renderInsights();
+      }
+
+      renderHeader();
+      renderMetrics();
+      drawLineChart();
+      renderRiskDistribution();
+      renderFilteredViews();
+
+      console.info("Dashboard actualizado cargado correctamente.");
+    });
+  </script>
+</body>
+</html>

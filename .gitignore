@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environment
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Models
+models/*.joblib
+
+# Power BI
+powerbi/*.pbix
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
