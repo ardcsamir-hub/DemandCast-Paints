@@ -7,7 +7,7 @@ import pandas as pd
 FORECAST_PATH = Path("data/output/forecasts.csv")
 RISK_PATH = Path("data/output/inventory_risk.csv")
 METRICS_PATH = Path("data/output/model_metrics.csv")
-OUTPUT_PATH = Path("dashboard/data/dashboard_data.js")
+OUTPUT_PATH = Path("docs/data/dashboard_data.js")
 
 
 def format_millions(value: float) -> str:
